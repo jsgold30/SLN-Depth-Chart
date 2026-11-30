@@ -212,6 +212,8 @@ PG_STARTER_EXCEPTIONS = {
     'isaac bonga',
     'jalen haralson',
     'dooney johnson',
+    'aditya holland',
+    'brady atkinson',
 }
 
 # Grade scale: index 0 = worst, 12 = best
