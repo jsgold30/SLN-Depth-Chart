@@ -5220,6 +5220,7 @@ let dcPosFilter    = 'ALL';
 let dcSearchQuery  = '';
 let dcSelectedId   = null; // id of player currently selected for drafting
 const DC_LS_KEY    = 'draftCenter_v3';
+const DC_POOL_CLIENT_VERSION = {{ draft_pool_client_version|tojson }};
 const DC_STATE_REVISION = {{ draft_state_revision|tojson }};
 const DC_CLOCK_VERSION = {{ draft_clock_version|tojson }};
 let dcServerReached = false; // set to true once we get any response from /load_draft
@@ -5472,7 +5473,7 @@ async function dcSave() {
   // is reachable. Prevents cold-start network errors from wiping real data.
   const hasData = dcOrder.length > 0 || dcResults.length > 0 || Object.keys(dcPlayerNotes).length > 0;
   if (!hasData && !dcServerReached) return;
-  const payload = { pool: dcPool, order: dcOrder, currentPick: dcCurrentPick, skippedPick: dcSkippedPick, results: dcResults, playerNotes: dcPlayerNotes, pool_version: dcSavedPoolVersion, pool_client_version: 2, state_revision: DC_STATE_REVISION, clock_version: DC_CLOCK_VERSION, ts: Math.max(Date.now(), dcLastSyncStamp + 1) };
+  const payload = { pool: dcPool, order: dcOrder, currentPick: dcCurrentPick, skippedPick: dcSkippedPick, results: dcResults, playerNotes: dcPlayerNotes, pool_version: dcSavedPoolVersion, pool_client_version: DC_POOL_CLIENT_VERSION, state_revision: DC_STATE_REVISION, clock_version: DC_CLOCK_VERSION, ts: Math.max(Date.now(), dcLastSyncStamp + 1) };
   dcLastSyncStamp = payload.ts;
   // Save to server (shared across all devices)
   try {
@@ -5520,7 +5521,8 @@ function dcLoad() {
     const raw = localStorage.getItem(DC_LS_KEY);
     if (!raw) return false;
     const s = JSON.parse(raw);
-    if (s.state_revision !== DC_STATE_REVISION || s.clock_version !== DC_CLOCK_VERSION) return false;
+    if (s.state_revision !== DC_STATE_REVISION || s.clock_version !== DC_CLOCK_VERSION ||
+        s.pool_client_version !== DC_POOL_CLIENT_VERSION) return false;
     dcPool        = s.pool        || [];
     dcOrder       = s.order       || [];
     dcCurrentPick = s.currentPick || 0;

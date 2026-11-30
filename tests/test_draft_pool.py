@@ -71,6 +71,10 @@ class BundledDraftPoolTests(unittest.TestCase):
 
     def test_stale_live_pool_writes_and_legacy_note_clears_are_rejected(self):
         stale = copy.deepcopy(self.state)
+        stale.update(pool_client_version=app.DRAFT_POOL_CLIENT_VERSION - 1, playerNotes={})
+        self.assertEqual(self.client.post('/save_draft', json=stale).status_code, 409)
+        self.assertEqual(self.client.post('/clear_draft_notes', json=stale).status_code, 409)
+        stale['pool_client_version'] = app.DRAFT_POOL_CLIENT_VERSION
         stale.update(pool_version='sln-live-hash', playerNotes={})
         self.assertEqual(self.client.post('/save_draft', json=stale).status_code, 409)
         self.assertEqual(self.client.post('/clear_draft_notes',

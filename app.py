@@ -323,7 +323,7 @@ def get_version():
 
 @app.route('/')
 def index():
-    resp = make_response(render_template('index.html', version=get_version(), league_year=get_league_year(), draft_state_revision=DRAFT_STATE_REVISION, draft_clock_version=DRAFT_CLOCK_VERSION))
+    resp = make_response(render_template('index.html', version=get_version(), league_year=get_league_year(), draft_state_revision=DRAFT_STATE_REVISION, draft_pool_client_version=DRAFT_POOL_CLIENT_VERSION, draft_clock_version=DRAFT_CLOCK_VERSION))
     resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     resp.headers['Pragma'] = 'no-cache'
     return resp
@@ -978,80 +978,80 @@ def parse_salary_roster_html():
         return jsonify({'error': f'Error parsing salary data: {str(e)}'}), 500
 
 
-# ── Static draft player pool (snapshot: 2026-10-27) ─────────────────────────
-# To update this list, re-fetch https://www.simleaguenirvana.com/draft/draftplayers-pot.htm
+# ── Static draft player pool (2043 class) ──────────────────────────────────
+# Source: https://www.simleaguenirvana.com/draft/draftplayers-pot.htm
 DRAFT_PLAYER_POOL = [
-    {'id':'','name':'LaMichael Morrison','pos':'PG','ht':"6'5\"",'wt':'200','age':'20','in_rat':'C+','out_rat':'B','hn':'C+','df':'C+','reb':'C+','pot':'A','sri':37,'sro':4,'srh':11,'srd':32,'srr':20,'srp':1},
-    {'id':'','name':'Yazen Bryant','pos':'SF','ht':"6'7\"",'wt':'215','age':'20','in_rat':'B-','out_rat':'B-','hn':'C+','df':'C+','reb':'C','pot':'A','sri':9,'sro':15,'srh':14,'srd':40,'srr':36,'srp':2},
-    {'id':'','name':'Zilton Hunter','pos':'SF','ht':"6'8\"",'wt':'215','age':'21','in_rat':'C+','out_rat':'B','hn':'C-','df':'C+','reb':'C','pot':'A','sri':30,'sro':7,'srh':44,'srd':55,'srr':46,'srp':3},
-    {'id':'','name':'Bankston Jacobs','pos':'PF','ht':"6'10\"",'wt':'230','age':'21','in_rat':'B-','out_rat':'C-','hn':'D+','df':'B+','reb':'C','pot':'A','sri':11,'sro':63,'srh':64,'srd':2,'srr':25,'srp':4},
-    {'id':'','name':'Decovon Woods','pos':'SG','ht':"6'6\"",'wt':'205','age':'20','in_rat':'B','out_rat':'C','hn':'C','df':'C+','reb':'C-','pot':'A','sri':4,'sro':49,'srh':24,'srd':53,'srr':54,'srp':5},
-    {'id':'','name':'Arkell Coleman','pos':'PF','ht':"6'11\"",'wt':'230','age':'20','in_rat':'B+','out_rat':'C','hn':'C-','df':'C','reb':'C+','pot':'A','sri':1,'sro':51,'srh':55,'srd':61,'srr':21,'srp':6},
-    {'id':'','name':'Mordell Marshall','pos':'C','ht':"7'0\"",'wt':'255','age':'21','in_rat':'C+','out_rat':'B','hn':'D+','df':'B','reb':'C+','pot':'A','sri':29,'sro':8,'srh':66,'srd':16,'srr':10,'srp':7},
-    {'id':'','name':"D'Mario Knight",'pos':'PG','ht':"6'3\"",'wt':'190','age':'21','in_rat':'C','out_rat':'C+','hn':'B+','df':'C+','reb':'D+','pot':'A','sri':62,'sro':22,'srh':1,'srd':37,'srr':69,'srp':8},
-    {'id':'','name':'Dashonte Simon','pos':'C','ht':"6'10\"",'wt':'250','age':'20','in_rat':'B-','out_rat':'C+','hn':'C-','df':'B-','reb':'B-','pot':'A','sri':19,'sro':33,'srh':54,'srd':18,'srr':5,'srp':9},
-    {'id':'','name':'Devoreaux Wallace','pos':'SF','ht':"6'8\"",'wt':'225','age':'21','in_rat':'C+','out_rat':'C+','hn':'B','df':'B+','reb':'C+','pot':'A','sri':31,'sro':45,'srh':3,'srd':4,'srr':17,'srp':10},
-    {'id':'','name':'Isaac Kelley','pos':'PF','ht':"6'8\"",'wt':'245','age':'21','in_rat':'B','out_rat':'C','hn':'B','df':'C','reb':'B','pot':'A','sri':6,'sro':56,'srh':6,'srd':71,'srr':1,'srp':11},
-    {'id':'','name':'Axel Wyatt','pos':'SG','ht':"6'3\"",'wt':'190','age':'22','in_rat':'C','out_rat':'B+','hn':'C','df':'C+','reb':'C-','pot':'B','sri':45,'sro':1,'srh':25,'srd':49,'srr':55,'srp':12},
-    {'id':'','name':'Donjae Poole','pos':'SG','ht':"6'4\"",'wt':'195','age':'21','in_rat':'B-','out_rat':'B','hn':'C','df':'C','reb':'C-','pot':'B','sri':17,'sro':6,'srh':27,'srd':62,'srr':60,'srp':13},
-    {'id':'','name':'Damarko Bullock','pos':'C','ht':"6'11\"",'wt':'245','age':'21','in_rat':'C+','out_rat':'C-','hn':'D','df':'B','reb':'B-','pot':'B','sri':28,'sro':64,'srh':70,'srd':11,'srr':8,'srp':14},
-    {'id':'','name':'Oman Tolbert','pos':'PG','ht':"6'3\"",'wt':'195','age':'22','in_rat':'C','out_rat':'B','hn':'B','df':'B','reb':'C-','pot':'B','sri':67,'sro':10,'srh':2,'srd':9,'srr':59,'srp':15},
-    {'id':'','name':'Bryan Highsmith','pos':'SF','ht':"6'8\"",'wt':'220','age':'21','in_rat':'C+','out_rat':'C+','hn':'C','df':'B','reb':'C','pot':'B','sri':35,'sro':30,'srh':29,'srd':10,'srr':40,'srp':16},
-    {'id':'','name':'Readale Baker','pos':'PF','ht':"6'10\"",'wt':'240','age':'21','in_rat':'B-','out_rat':'C','hn':'D+','df':'B-','reb':'C+','pot':'B','sri':15,'sro':54,'srh':63,'srd':24,'srr':9,'srp':17},
-    {'id':'','name':'Ed Taylor','pos':'SF','ht':"6'7\"",'wt':'220','age':'21','in_rat':'C+','out_rat':'C+','hn':'C+','df':'B','reb':'C','pot':'B','sri':23,'sro':36,'srh':16,'srd':12,'srr':48,'srp':18},
-    {'id':'','name':'Aaron Holland','pos':'PF','ht':"6'9\"",'wt':'235','age':'21','in_rat':'B-','out_rat':'C','hn':'D+','df':'C','reb':'B-','pot':'B','sri':10,'sro':62,'srh':59,'srd':60,'srr':4,'srp':19},
-    {'id':'','name':'Jafarys Payne','pos':'C','ht':"6'10\"",'wt':'260','age':'21','in_rat':'C+','out_rat':'C-','hn':'D+','df':'C+','reb':'B','pot':'B','sri':27,'sro':69,'srh':68,'srd':46,'srr':3,'srp':20},
-    {'id':'','name':'Zahair Terry','pos':'PG','ht':"6'3\"",'wt':'200','age':'21','in_rat':'C+','out_rat':'C+','hn':'B','df':'C','reb':'C-','pot':'B','sri':42,'sro':43,'srh':5,'srd':65,'srr':53,'srp':21},
-    {'id':'','name':'Zachary Gray','pos':'SG','ht':"6'5\"",'wt':'195','age':'21','in_rat':'C+','out_rat':'C+','hn':'C+','df':'C+','reb':'C-','pot':'B','sri':43,'sro':26,'srh':12,'srd':29,'srr':65,'srp':22},
-    {'id':'','name':'Sevon Sullivan','pos':'PF','ht':"6'10\"",'wt':'225','age':'21','in_rat':'B','out_rat':'C','hn':'C','df':'C+','reb':'C+','pot':'B','sri':5,'sro':55,'srh':37,'srd':57,'srr':18,'srp':23},
-    {'id':'','name':'LaMarcus Morrison','pos':'SG','ht':"6'5\"",'wt':'200','age':'20','in_rat':'C+','out_rat':'B','hn':'C+','df':'B','reb':'C','pot':'B','sri':22,'sro':12,'srh':13,'srd':13,'srr':39,'srp':24},
-    {'id':'','name':'Jamichael Gregory','pos':'C','ht':"6'11\"",'wt':'245','age':'21','in_rat':'B-','out_rat':'B-','hn':'C-','df':'C+','reb':'C+','pot':'B','sri':12,'sro':16,'srh':47,'srd':45,'srr':19,'srp':25},
-    {'id':'','name':'Tyson Drake','pos':'SG','ht':"6'6\"",'wt':'210','age':'22','in_rat':'C','out_rat':'B','hn':'C+','df':'B+','reb':'C','pot':'B','sri':48,'sro':13,'srh':15,'srd':3,'srr':41,'srp':26},
-    {'id':'','name':'Renell Jordan','pos':'SG','ht':"6'7\"",'wt':'200','age':'21','in_rat':'B-','out_rat':'B-','hn':'C','df':'B','reb':'C','pot':'B','sri':20,'sro':18,'srh':30,'srd':14,'srr':42,'srp':27},
-    {'id':'','name':'Gerald Hughes','pos':'SF','ht':"6'9\"",'wt':'225','age':'21','in_rat':'C','out_rat':'B+','hn':'C-','df':'C+','reb':'C+','pot':'B','sri':44,'sro':2,'srh':57,'srd':31,'srr':16,'srp':28},
-    {'id':'','name':'Hazell Howell','pos':'SF','ht':"6'8\"",'wt':'210','age':'21','in_rat':'B','out_rat':'C','hn':'C','df':'C','reb':'C','pot':'B','sri':3,'sro':59,'srh':40,'srd':66,'srr':50,'srp':29},
-    {'id':'','name':'Earnell Tate','pos':'PF','ht':"6'10\"",'wt':'230','age':'22','in_rat':'C','out_rat':'C','hn':'C-','df':'B-','reb':'B-','pot':'B','sri':56,'sro':58,'srh':58,'srd':20,'srr':7,'srp':30},
-    {'id':'','name':'Kyler Newman','pos':'PG','ht':"6'3\"",'wt':'190','age':'21','in_rat':'C','out_rat':'B-','hn':'B','df':'C+','reb':'C-','pot':'B','sri':59,'sro':14,'srh':4,'srd':36,'srr':56,'srp':31},
-    {'id':'','name':'Finton Sims','pos':'SF','ht':"6'7\"",'wt':'225','age':'22','in_rat':'B-','out_rat':'C+','hn':'C','df':'B-','reb':'C','pot':'B','sri':14,'sro':29,'srh':33,'srd':19,'srr':45,'srp':32},
-    {'id':'','name':'Jerquis Moody','pos':'PF','ht':"6'10\"",'wt':'230','age':'21','in_rat':'C+','out_rat':'B+','hn':'D+','df':'B+','reb':'C','pot':'B','sri':25,'sro':3,'srh':60,'srd':6,'srr':34,'srp':33},
-    {'id':'','name':'Taylor Owen','pos':'PG','ht':"6'2\"",'wt':'200','age':'21','in_rat':'C','out_rat':'C+','hn':'C+','df':'C+','reb':'C-','pot':'B','sri':60,'sro':21,'srh':9,'srd':41,'srr':61,'srp':34},
-    {'id':'','name':'Garence Brown','pos':'C','ht':"6'10\"",'wt':'255','age':'22','in_rat':'B-','out_rat':'C-','hn':'D+','df':'B','reb':'C+','pot':'B','sri':16,'sro':65,'srh':67,'srd':7,'srr':15,'srp':35},
-    {'id':'','name':'Laquez Charles','pos':'PG','ht':"6'2\"",'wt':'185','age':'22','in_rat':'C-','out_rat':'B','hn':'C+','df':'C+','reb':'D+','pot':'B','sri':68,'sro':9,'srh':10,'srd':47,'srr':70,'srp':36},
-    {'id':'','name':'Zephan Leonard','pos':'C','ht':"6'10\"",'wt':'250','age':'23','in_rat':'C','out_rat':'C+','hn':'D','df':'B-','reb':'B','pot':'C','sri':54,'sro':46,'srh':69,'srd':25,'srr':2,'srp':37},
-    {'id':'','name':'Antonne Garner','pos':'C','ht':"7'0\"",'wt':'270','age':'22','in_rat':'B-','out_rat':'C+','hn':'D-','df':'C+','reb':'B-','pot':'C','sri':21,'sro':31,'srh':71,'srd':28,'srr':6,'srp':38},
-    {'id':'','name':'Darriel Myers','pos':'SG','ht':"6'4\"",'wt':'190','age':'21','in_rat':'C','out_rat':'C+','hn':'C','df':'C+','reb':'C-','pot':'C','sri':47,'sro':23,'srh':22,'srd':27,'srr':57,'srp':39},
-    {'id':'','name':'Marteese Tillman','pos':'C','ht':"7'0\"",'wt':'250','age':'22','in_rat':'C','out_rat':'C-','hn':'C+','df':'C+','reb':'C','pot':'C','sri':53,'sro':67,'srh':18,'srd':35,'srr':29,'srp':40},
-    {'id':'','name':'Josh Morgan','pos':'C','ht':"7'0\"",'wt':'240','age':'22','in_rat':'B-','out_rat':'C','hn':'C-','df':'B-','reb':'C+','pot':'C','sri':18,'sro':61,'srh':53,'srd':22,'srr':11,'srp':41},
-    {'id':'','name':'Pheonte Vaughn','pos':'SF','ht':"6'7\"",'wt':'225','age':'23','in_rat':'B','out_rat':'C','hn':'C-','df':'B+','reb':'C','pot':'C','sri':2,'sro':53,'srh':49,'srd':1,'srr':43,'srp':42},
-    {'id':'','name':'Varnan Mathis','pos':'SF','ht':"6'7\"",'wt':'210','age':'22','in_rat':'C','out_rat':'C+','hn':'C-','df':'C+','reb':'C','pot':'C','sri':49,'sro':44,'srh':43,'srd':34,'srr':47,'srp':43},
-    {'id':'','name':'Oakley Watson','pos':'PF','ht':"6'10\"",'wt':'245','age':'22','in_rat':'C','out_rat':'C','hn':'D+','df':'B+','reb':'C','pot':'C','sri':52,'sro':60,'srh':61,'srd':5,'srr':28,'srp':44},
-    {'id':'','name':'Reginal Patrick','pos':'C','ht':"6'10\"",'wt':'240','age':'22','in_rat':'C+','out_rat':'D+','hn':'C-','df':'C+','reb':'C','pot':'C','sri':39,'sro':71,'srh':52,'srd':44,'srr':30,'srp':45},
-    {'id':'','name':'Thomas Irwin','pos':'C','ht':"6'10\"",'wt':'260','age':'22','in_rat':'C+','out_rat':'C','hn':'C-','df':'B-','reb':'C+','pot':'C','sri':41,'sro':52,'srh':56,'srd':21,'srr':22,'srp':46},
-    {'id':'','name':'Yiannis Ingram','pos':'PG','ht':"6'4\"",'wt':'195','age':'20','in_rat':'C','out_rat':'C+','hn':'C','df':'C+','reb':'C','pot':'C','sri':57,'sro':42,'srh':20,'srd':30,'srr':37,'srp':47},
-    {'id':'','name':'Giovante Rodgers','pos':'SF','ht':"6'8\"",'wt':'225','age':'22','in_rat':'C+','out_rat':'C+','hn':'C','df':'C+','reb':'C','pot':'C','sri':26,'sro':34,'srh':31,'srd':39,'srr':32,'srp':48},
-    {'id':'','name':'Tom Galloway','pos':'PF','ht':"6'9\"",'wt':'230','age':'22','in_rat':'C','out_rat':'C+','hn':'C+','df':'C+','reb':'C','pot':'C','sri':50,'sro':37,'srh':17,'srd':56,'srr':26,'srp':49},
-    {'id':'','name':'Raphael Young','pos':'PG','ht':"6'5\"",'wt':'190','age':'20','in_rat':'C','out_rat':'C+','hn':'C','df':'C','reb':'C','pot':'C','sri':66,'sro':20,'srh':21,'srd':59,'srr':51,'srp':50},
-    {'id':'','name':'Trever Daniels','pos':'PG','ht':"6'3\"",'wt':'190','age':'21','in_rat':'C','out_rat':'C','hn':'B-','df':'B-','reb':'D+','pot':'C','sri':65,'sro':48,'srh':7,'srd':17,'srr':68,'srp':51},
-    {'id':'','name':"Da'jonte Randolph",'pos':'SF','ht':"6'8\"",'wt':'220','age':'22','in_rat':'C','out_rat':'C+','hn':'C-','df':'C+','reb':'C','pot':'C','sri':46,'sro':28,'srh':48,'srd':50,'srr':33,'srp':52},
-    {'id':'','name':'Ewan Sutton','pos':'PG','ht':"6'2\"",'wt':'190','age':'22','in_rat':'C-','out_rat':'C+','hn':'C','df':'C+','reb':'D+','pot':'C','sri':71,'sro':40,'srh':23,'srd':26,'srr':67,'srp':53},
-    {'id':'','name':'KaRon Burton','pos':'SF','ht':"6'7\"",'wt':'220','age':'22','in_rat':'C','out_rat':'C+','hn':'C','df':'B-','reb':'C','pot':'C','sri':55,'sro':35,'srh':39,'srd':23,'srr':52,'srp':54},
-    {'id':'','name':'Emiel Ray','pos':'SG','ht':"6'5\"",'wt':'195','age':'22','in_rat':'C+','out_rat':'C+','hn':'C','df':'C+','reb':'C','pot':'C','sri':38,'sro':25,'srh':38,'srd':48,'srr':38,'srp':55},
-    {'id':'','name':'Markus Goodman','pos':'PF','ht':"6'9\"",'wt':'245','age':'22','in_rat':'C','out_rat':'C+','hn':'C-','df':'C+','reb':'C+','pot':'C','sri':51,'sro':38,'srh':46,'srd':42,'srr':13,'srp':56},
-    {'id':'','name':'Jamyron Hawkins','pos':'C','ht':"6'11\"",'wt':'245','age':'23','in_rat':'C+','out_rat':'D+','hn':'C','df':'C','reb':'C+','pot':'C','sri':34,'sro':70,'srh':34,'srd':63,'srr':14,'srp':57},
-    {'id':'','name':'Romain Oliver','pos':'SF','ht':"6'8\"",'wt':'220','age':'22','in_rat':'B-','out_rat':'B-','hn':'C','df':'C+','reb':'C','pot':'C','sri':8,'sro':17,'srh':28,'srd':54,'srr':44,'srp':58},
-    {'id':'','name':'Lance Wells','pos':'SG','ht':"6'5\"",'wt':'190','age':'23','in_rat':'C','out_rat':'B','hn':'C-','df':'C','reb':'C-','pot':'C','sri':64,'sro':11,'srh':42,'srd':64,'srr':58,'srp':59},
-    {'id':'','name':'Kenvante Baker','pos':'SG','ht':"6'6\"",'wt':'195','age':'22','in_rat':'B-','out_rat':'C','hn':'C','df':'C+','reb':'C-','pot':'C','sri':13,'sro':50,'srh':36,'srd':38,'srr':63,'srp':60},
-    {'id':'','name':"A'darrion Dawson",'pos':'PF','ht':"6'9\"",'wt':'230','age':'23','in_rat':'C+','out_rat':'C+','hn':'C-','df':'C','reb':'C','pot':'C','sri':32,'sro':32,'srh':45,'srd':67,'srr':23,'srp':61},
-    {'id':'','name':'David Stephenson','pos':'SF','ht':"6'7\"",'wt':'225','age':'22','in_rat':'C+','out_rat':'C','hn':'C','df':'B','reb':'C','pot':'C','sri':40,'sro':57,'srh':32,'srd':15,'srr':35,'srp':62},
-    {'id':'','name':'Cale Reese','pos':'PF','ht':"6'11\"",'wt':'230','age':'22','in_rat':'C+','out_rat':'C+','hn':'D+','df':'C+','reb':'C+','pot':'C','sri':24,'sro':39,'srh':62,'srd':43,'srr':12,'srp':63},
-    {'id':'','name':'Orien Bridges','pos':'C','ht':"6'11\"",'wt':'255','age':'22','in_rat':'B-','out_rat':'C-','hn':'C-','df':'C','reb':'C','pot':'C','sri':7,'sro':66,'srh':50,'srd':68,'srr':27,'srp':64},
-    {'id':'','name':'Casen Craft','pos':'C','ht':"6'10\"",'wt':'245','age':'22','in_rat':'C+','out_rat':'B-','hn':'D+','df':'B','reb':'C','pot':'C','sri':36,'sro':19,'srh':65,'srd':8,'srr':31,'srp':65},
-    {'id':'','name':'Garrell Patton','pos':'SG','ht':"6'7\"",'wt':'210','age':'22','in_rat':'C','out_rat':'B','hn':'C','df':'C+','reb':'C-','pot':'C','sri':58,'sro':5,'srh':26,'srd':52,'srr':64,'srp':66},
-    {'id':'','name':'Maurice Conley','pos':'PG','ht':"6'1\"",'wt':'185','age':'23','in_rat':'C-','out_rat':'C+','hn':'C','df':'C+','reb':'D+','pot':'D','sri':70,'sro':24,'srh':19,'srd':51,'srr':66,'srp':67},
-    {'id':'','name':'Anjawon Gilbert','pos':'SF','ht':"6'6\"",'wt':'220','age':'23','in_rat':'C','out_rat':'C+','hn':'C-','df':'C','reb':'C','pot':'D','sri':63,'sro':27,'srh':51,'srd':70,'srr':49,'srp':68},
-    {'id':'','name':'Nathan Maynard','pos':'SG','ht':"6'7\"",'wt':'195','age':'23','in_rat':'C','out_rat':'C','hn':'C','df':'C+','reb':'C-','pot':'D','sri':61,'sro':47,'srh':35,'srd':33,'srr':62,'srp':69},
-    {'id':'','name':'Jaimeson Ray','pos':'PF','ht':"6'10\"",'wt':'250','age':'22','in_rat':'C+','out_rat':'C-','hn':'C','df':'C','reb':'C','pot':'D','sri':33,'sro':68,'srh':41,'srd':69,'srr':24,'srp':70},
-    {'id':'','name':'Jevonne Palmer','pos':'PG','ht':"6'3\"",'wt':'200','age':'22','in_rat':'C-','out_rat':'C+','hn':'B-','df':'C','reb':'D+','pot':'D','sri':69,'sro':41,'srh':8,'srd':58,'srr':71,'srp':71},
+    {'id':'2043-211','name':'Rakkan Holmes','pos':'SF','ht':'6\'8"','wt':'230','age':'21','in_rat':'B','out_rat':'C','hn':'C+','df':'B','reb':'C+','pot':'A','sri':3,'sro':48,'srh':13,'srd':10,'srr':21,'srp':1},
+    {'id':'2043-196','name':"Ry'mone Anthony",'pos':'SF','ht':'6\'7"','wt':'225','age':'20','in_rat':'C+','out_rat':'B+','hn':'C+','df':'C','reb':'B-','pot':'A','sri':35,'sro':2,'srh':18,'srd':57,'srr':10,'srp':2},
+    {'id':'2043-278','name':'Devajee Jackson','pos':'SG','ht':'6\'5"','wt':'190','age':'20','in_rat':'B-','out_rat':'B-','hn':'C','df':'B+','reb':'C','pot':'A','sri':14,'sro':16,'srh':34,'srd':3,'srr':51,'srp':3},
+    {'id':'2043-290','name':'Co de Vries','pos':'SG','ht':'6\'6"','wt':'210','age':'21','in_rat':'C','out_rat':'A-','hn':'A-','df':'B-','reb':'C','pot':'A','sri':55,'sro':1,'srh':1,'srd':18,'srr':36,'srp':4},
+    {'id':'2043-144','name':'Jett Emerson','pos':'PF','ht':'6\'10"','wt':'240','age':'21','in_rat':'B+','out_rat':'C-','hn':'D','df':'B+','reb':'C+','pot':'A','sri':1,'sro':61,'srh':69,'srd':5,'srr':20,'srp':5},
+    {'id':'2043-374','name':'Harrison Whitfield','pos':'PG','ht':'6\'3"','wt':'190','age':'21','in_rat':'C','out_rat':'B','hn':'B','df':'C+','reb':'C-','pot':'A','sri':65,'sro':15,'srh':6,'srd':34,'srr':56,'srp':6},
+    {'id':'2043-337','name':'Austin Powell','pos':'SG','ht':'6\'7"','wt':'215','age':'22','in_rat':'C+','out_rat':'C+','hn':'C+','df':'C','reb':'C','pot':'A','sri':24,'sro':35,'srh':16,'srd':59,'srr':37,'srp':7},
+    {'id':'2043-156','name':'Chase Hall','pos':'PF','ht':'6\'9"','wt':'230','age':'22','in_rat':'C+','out_rat':'C-','hn':'D+','df':'B-','reb':'C+','pot':'A','sri':27,'sro':58,'srh':56,'srd':19,'srr':16,'srp':8},
+    {'id':'2043-112','name':'Marek Hutnik','pos':'C','ht':'7\'1"','wt':'270','age':'21','in_rat':'C','out_rat':'C-','hn':'D','df':'B+','reb':'B','pot':'B','sri':44,'sro':64,'srh':64,'srd':1,'srr':1,'srp':9},
+    {'id':'2043-329','name':'Marquel Hudson','pos':'SG','ht':'6\'3"','wt':'185','age':'22','in_rat':'C','out_rat':'B','hn':'C','df':'C+','reb':'C-','pot':'B','sri':49,'sro':4,'srh':36,'srd':46,'srr':58,'srp':10},
+    {'id':'2043-326','name':'Dwayne Dillard','pos':'SG','ht':'6\'4"','wt':'190','age':'21','in_rat':'C+','out_rat':'B-','hn':'B-','df':'B-','reb':'C-','pot':'B','sri':32,'sro':25,'srh':12,'srd':23,'srr':62,'srp':11},
+    {'id':'2043-157','name':'Preston Walker','pos':'PF','ht':'6\'10"','wt':'220','age':'22','in_rat':'B-','out_rat':'C-','hn':'D+','df':'B','reb':'C','pot':'B','sri':10,'sro':63,'srh':57,'srd':7,'srr':33,'srp':12},
+    {'id':'2043-213','name':'Beau Jeffries','pos':'SF','ht':'6\'8"','wt':'220','age':'21','in_rat':'B','out_rat':'C+','hn':'C-','df':'B-','reb':'C','pot':'B','sri':6,'sro':27,'srh':46,'srd':21,'srr':30,'srp':13},
+    {'id':'2043-301','name':'Kellan Hill','pos':'SG','ht':'6\'3"','wt':'185','age':'23','in_rat':'C','out_rat':'B','hn':'C','df':'C','reb':'C-','pot':'B','sri':43,'sro':5,'srh':35,'srd':53,'srr':54,'srp':14},
+    {'id':'2043-379','name':'Colton Brandt','pos':'PG','ht':'6\'4"','wt':'205','age':'21','in_rat':'C-','out_rat':'B-','hn':'B','df':'B-','reb':'D+','pot':'B','sri':70,'sro':20,'srh':8,'srd':24,'srr':66,'srp':15},
+    {'id':'2043-227','name':'Luke Hoffman','pos':'SF','ht':'6\'7"','wt':'220','age':'21','in_rat':'C+','out_rat':'C+','hn':'C+','df':'B-','reb':'C-','pot':'B','sri':22,'sro':40,'srh':24,'srd':26,'srr':53,'srp':16},
+    {'id':'2043-115','name':'DJ Doyle','pos':'C','ht':'7\'0"','wt':'245','age':'21','in_rat':'C+','out_rat':'C+','hn':'D+','df':'C','reb':'C','pot':'B','sri':25,'sro':32,'srh':50,'srd':67,'srr':32,'srp':17},
+    {'id':'2043-145','name':'Andre Gaines','pos':'PF','ht':'6\'8"','wt':'235','age':'21','in_rat':'B-','out_rat':'D+','hn':'D+','df':'C+','reb':'B-','pot':'B','sri':12,'sro':68,'srh':52,'srd':44,'srr':11,'srp':18},
+    {'id':'2043-388','name':'Javon Bryant','pos':'PG','ht':'6\'3"','wt':'200','age':'21','in_rat':'C','out_rat':'B-','hn':'C','df':'B','reb':'D+','pot':'B','sri':69,'sro':17,'srh':29,'srd':15,'srr':67,'srp':19},
+    {'id':'2043-394','name':'Lavell Cobb','pos':'PG','ht':'6\'4"','wt':'210','age':'21','in_rat':'C','out_rat':'C','hn':'B','df':'C','reb':'C','pot':'B','sri':50,'sro':45,'srh':7,'srd':64,'srr':52,'srp':20},
+    {'id':'2043-159','name':'Roderick Ray','pos':'PF','ht':'6\'10"','wt':'240','age':'21','in_rat':'C+','out_rat':'B','hn':'D','df':'B-','reb':'C','pot':'B','sri':40,'sro':6,'srh':60,'srd':20,'srr':49,'srp':21},
+    {'id':'2043-257','name':'Jaylen Stephens','pos':'SF','ht':'6\'8"','wt':'210','age':'22','in_rat':'C+','out_rat':'C+','hn':'C-','df':'C+','reb':'C','pot':'B','sri':29,'sro':28,'srh':43,'srd':33,'srr':45,'srp':22},
+    {'id':'2043-117','name':'Eric Carlson','pos':'C','ht':'6\'10"','wt':'235','age':'20','in_rat':'C+','out_rat':'D','hn':'D','df':'C+','reb':'B-','pot':'B','sri':33,'sro':70,'srh':58,'srd':36,'srr':8,'srp':23},
+    {'id':'2043-161','name':'AJ Haskins','pos':'PF','ht':'6\'11"','wt':'250','age':'21','in_rat':'C+','out_rat':'B','hn':'D','df':'C+','reb':'C+','pot':'B','sri':41,'sro':12,'srh':61,'srd':42,'srr':27,'srp':24},
+    {'id':'2043-214','name':'Cody Nolan','pos':'SF','ht':'6\'8"','wt':'220','age':'21','in_rat':'C+','out_rat':'C+','hn':'C','df':'B+','reb':'C','pot':'B','sri':21,'sro':33,'srh':33,'srd':2,'srr':38,'srp':25},
+    {'id':'2043-255','name':'Shane Becker','pos':'SF','ht':'6\'7"','wt':'225','age':'22','in_rat':'B','out_rat':'B-','hn':'C','df':'B-','reb':'C','pot':'B','sri':7,'sro':23,'srh':31,'srd':27,'srr':44,'srp':26},
+    {'id':'2043-178','name':'Brock Sutter Jr.','pos':'PF','ht':'6\'11"','wt':'225','age':'21','in_rat':'B-','out_rat':'C-','hn':'D','df':'C','reb':'C+','pot':'B','sri':11,'sro':59,'srh':59,'srd':55,'srr':17,'srp':27},
+    {'id':'2043-216','name':'Trayvon Jackson','pos':'SF','ht':'6\'7"','wt':'220','age':'20','in_rat':'C','out_rat':'B-','hn':'C+','df':'B','reb':'C','pot':'B','sri':51,'sro':18,'srh':22,'srd':8,'srr':34,'srp':28},
+    {'id':'2043-169','name':'Miguel Navarro','pos':'PF','ht':'6\'11"','wt':'250','age':'21','in_rat':'B','out_rat':'D','hn':'C-','df':'C','reb':'C+','pot':'B','sri':4,'sro':69,'srh':49,'srd':51,'srr':19,'srp':29},
+    {'id':'2043-408','name':'Kyle Lewis','pos':'PG','ht':'6\'3"','wt':'195','age':'20','in_rat':'C','out_rat':'C','hn':'B-','df':'C+','reb':'D+','pot':'B','sri':60,'sro':47,'srh':9,'srd':48,'srr':68,'srp':30},
+    {'id':'2043-118','name':'Garrett DeLuca','pos':'C','ht':'6\'11"','wt':'250','age':'21','in_rat':'B-','out_rat':'D','hn':'D+','df':'B','reb':'B-','pot':'B','sri':8,'sro':71,'srh':51,'srd':12,'srr':5,'srp':31},
+    {'id':'2043-128','name':'Diego Maldonado','pos':'C','ht':'7\'0"','wt':'250','age':'22','in_rat':'C','out_rat':'C','hn':'D','df':'B-','reb':'B-','pot':'B','sri':58,'sro':51,'srh':63,'srd':28,'srr':7,'srp':32},
+    {'id':'2043-120','name':'Isaiah Hinton','pos':'C','ht':'7\'0"','wt':'230','age':'20','in_rat':'B-','out_rat':'C+','hn':'D-','df':'C','reb':'C+','pot':'B','sri':9,'sro':30,'srh':70,'srd':71,'srr':25,'srp':33},
+    {'id':'2043-172','name':'Blake Howard','pos':'PF','ht':'6\'10"','wt':'235','age':'21','in_rat':'B-','out_rat':'C','hn':'D','df':'C+','reb':'C+','pot':'B','sri':19,'sro':54,'srh':62,'srd':45,'srr':22,'srp':34},
+    {'id':'2043-334','name':'Landon Patterson','pos':'SG','ht':'6\'6"','wt':'205','age':'21','in_rat':'C','out_rat':'B','hn':'C+','df':'B+','reb':'C','pot':'B','sri':46,'sro':7,'srh':23,'srd':4,'srr':43,'srp':35},
+    {'id':'2043-401','name':'Quentin Price','pos':'PG','ht':'6\'4"','wt':'195','age':'22','in_rat':'C','out_rat':'C+','hn':'B+','df':'C','reb':'C','pot':'B','sri':53,'sro':37,'srh':2,'srd':66,'srr':48,'srp':36},
+    {'id':'2043-129','name':'Drew Hartman','pos':'C','ht':'7\'0"','wt':'255','age':'23','in_rat':'B-','out_rat':'C','hn':'D','df':'C','reb':'B-','pot':'C','sri':16,'sro':50,'srh':67,'srd':50,'srr':9,'srp':37},
+    {'id':'2043-346','name':'Zachary Yoder','pos':'SG','ht':'6\'7"','wt':'200','age':'21','in_rat':'C','out_rat':'B','hn':'B+','df':'B-','reb':'C','pot':'C','sri':52,'sro':9,'srh':4,'srd':22,'srr':47,'srp':38},
+    {'id':'2043-410','name':'Ethan Maddox','pos':'PG','ht':'6\'1"','wt':'180','age':'22','in_rat':'C','out_rat':'C+','hn':'B+','df':'C+','reb':'C-','pot':'C','sri':61,'sro':38,'srh':5,'srd':35,'srr':61,'srp':39},
+    {'id':'2043-247','name':'Sheldon Long','pos':'SF','ht':'6\'8"','wt':'220','age':'21','in_rat':'C+','out_rat':'B','hn':'C+','df':'C+','reb':'C','pot':'C','sri':28,'sro':3,'srh':25,'srd':31,'srr':40,'srp':40},
+    {'id':'2043-342','name':'Cameron Hanley','pos':'SG','ht':'6\'3"','wt':'200','age':'22','in_rat':'C+','out_rat':'B','hn':'C+','df':'C+','reb':'D+','pot':'C','sri':42,'sro':8,'srh':26,'srd':40,'srr':65,'srp':41},
+    {'id':'2043-416','name':'Dalton Wexler','pos':'PG','ht':'6\'3"','wt':'180','age':'21','in_rat':'C','out_rat':'C','hn':'C+','df':'C','reb':'D+','pot':'C','sri':63,'sro':49,'srh':17,'srd':56,'srr':69,'srp':42},
+    {'id':'2043-212','name':'Aditya Holland','pos':'SF','ht':'6\'7"','wt':'215','age':'23','in_rat':'C+','out_rat':'B','hn':'B+','df':'B+','reb':'B','pot':'C','sri':36,'sro':13,'srh':3,'srd':6,'srr':2,'srp':43},
+    {'id':'2043-272','name':'Hudson Madigan','pos':'SF','ht':'6\'6"','wt':'210','age':'23','in_rat':'C','out_rat':'B','hn':'C','df':'B','reb':'C','pot':'C','sri':45,'sro':11,'srh':39,'srd':13,'srr':42,'srp':44},
+    {'id':'2043-367','name':'Clay Albrecht Jr.','pos':'SG','ht':'6\'5"','wt':'190','age':'22','in_rat':'C+','out_rat':'B-','hn':'C','df':'C+','reb':'C','pot':'C','sri':34,'sro':24,'srh':40,'srd':47,'srr':39,'srp':45},
+    {'id':'2043-183','name':'Josiah Perry','pos':'PF','ht':'6\'11"','wt':'250','age':'23','in_rat':'C','out_rat':'C','hn':'D+','df':'B-','reb':'B','pot':'C','sri':64,'sro':55,'srh':53,'srd':16,'srr':4,'srp':46},
+    {'id':'2043-114','name':'Adam Whitlow','pos':'C','ht':'6\'11"','wt':'235','age':'21','in_rat':'C','out_rat':'C','hn':'C','df':'C','reb':'C+','pot':'C','sri':48,'sro':46,'srh':30,'srd':69,'srr':24,'srp':47},
+    {'id':'2043-163','name':'Bryce Loomis','pos':'PF','ht':'6\'9"','wt':'235','age':'20','in_rat':'B-','out_rat':'C','hn':'C-','df':'C','reb':'B-','pot':'C','sri':15,'sro':56,'srh':48,'srd':58,'srr':12,'srp':48},
+    {'id':'2043-378','name':'Sawyer Holloway','pos':'PG','ht':'6\'3"','wt':'180','age':'21','in_rat':'C','out_rat':'B-','hn':'B-','df':'B','reb':'D+','pot':'C','sri':68,'sro':26,'srh':11,'srd':14,'srr':70,'srp':49},
+    {'id':'2043-256','name':'Trevon Gibson','pos':'SF','ht':'6\'9"','wt':'230','age':'21','in_rat':'C+','out_rat':'C+','hn':'C','df':'B-','reb':'C','pot':'C','sri':39,'sro':34,'srh':38,'srd':17,'srr':41,'srp':50},
+    {'id':'2043-356','name':'Rashad Spivey','pos':'SG','ht':'6\'4"','wt':'200','age':'21','in_rat':'C','out_rat':'C+','hn':'C','df':'B','reb':'C-','pot':'C','sri':47,'sro':31,'srh':27,'srd':9,'srr':55,'srp':51},
+    {'id':'2043-371','name':'Cole Farley','pos':'SG','ht':'6\'3"','wt':'205','age':'23','in_rat':'C','out_rat':'C+','hn':'C-','df':'C','reb':'C-','pot':'C','sri':59,'sro':42,'srh':42,'srd':60,'srr':59,'srp':52},
+    {'id':'2043-411','name':'Keyshawn Washington','pos':'PG','ht':'6\'3"','wt':'180','age':'22','in_rat':'C-','out_rat':'B-','hn':'B-','df':'C+','reb':'C-','pot':'C','sri':71,'sro':22,'srh':10,'srd':30,'srr':57,'srp':53},
+    {'id':'2043-142','name':'Terrell Rogers','pos':'C','ht':'7\'0"','wt':'235','age':'22','in_rat':'C+','out_rat':'C','hn':'C-','df':'C+','reb':'C+','pot':'C','sri':26,'sro':52,'srh':45,'srd':38,'srr':26,'srp':54},
+    {'id':'2043-131','name':'Zaire Knight','pos':'C','ht':'6\'11"','wt':'245','age':'23','in_rat':'B','out_rat':'D+','hn':'C','df':'C','reb':'C+','pot':'C','sri':5,'sro':66,'srh':37,'srd':63,'srr':14,'srp':55},
+    {'id':'2043-364','name':'Angel Ortega','pos':'SG','ht':'6\'6"','wt':'215','age':'21','in_rat':'C','out_rat':'B','hn':'C','df':'C+','reb':'C-','pot':'C','sri':56,'sro':10,'srh':32,'srd':49,'srr':63,'srp':56},
+    {'id':'2043-116','name':'Jared Thornton','pos':'C','ht':'6\'11"','wt':'265','age':'21','in_rat':'C+','out_rat':'D+','hn':'D','df':'C+','reb':'B','pot':'C','sri':20,'sro':65,'srh':65,'srd':41,'srr':3,'srp':57},
+    {'id':'2043-229','name':'Tariq Stone','pos':'SF','ht':'6\'7"','wt':'225','age':'22','in_rat':'B+','out_rat':'B','hn':'C','df':'C','reb':'C','pot':'C','sri':2,'sro':14,'srh':41,'srd':65,'srr':50,'srp':58},
+    {'id':'2043-389','name':'Seth Finch','pos':'PG','ht':'6\'2"','wt':'200','age':'21','in_rat':'C','out_rat':'C+','hn':'C+','df':'C','reb':'C-','pot':'C','sri':57,'sro':36,'srh':15,'srd':54,'srr':64,'srp':59},
+    {'id':'2043-133','name':'Reggie Harris','pos':'C','ht':'7\'0"','wt':'245','age':'22','in_rat':'B-','out_rat':'C+','hn':'C-','df':'C','reb':'C+','pot':'C','sri':18,'sro':43,'srh':44,'srd':70,'srr':18,'srp':60},
+    {'id':'2043-187','name':'Dustin Whitaker','pos':'PF','ht':'6\'11"','wt':'240','age':'21','in_rat':'B-','out_rat':'C-','hn':'D+','df':'C','reb':'C+','pot':'C','sri':13,'sro':60,'srh':55,'srd':52,'srr':15,'srp':61},
+    {'id':'2043-417','name':'Elijah Lumpkin','pos':'PG','ht':'6\'2"','wt':'180','age':'23','in_rat':'C','out_rat':'C+','hn':'C+','df':'B-','reb':'C-','pot':'C','sri':67,'sro':29,'srh':21,'srd':29,'srr':60,'srp':62},
+    {'id':'2043-113','name':'Cornelius Odom','pos':'C','ht':'6\'11"','wt':'250','age':'21','in_rat':'C+','out_rat':'C-','hn':'D-','df':'B','reb':'C+','pot':'C','sri':30,'sro':57,'srh':71,'srd':11,'srr':23,'srp':63},
+    {'id':'2043-186','name':'Devin Murphy','pos':'PF','ht':'6\'8"','wt':'235','age':'22','in_rat':'C+','out_rat':'C+','hn':'D+','df':'C','reb':'C','pot':'C','sri':31,'sro':39,'srh':54,'srd':62,'srr':29,'srp':64},
+    {'id':'2043-270','name':'Joel Watson','pos':'SF','ht':'6\'8"','wt':'220','age':'22','in_rat':'C+','out_rat':'B-','hn':'C+','df':'C+','reb':'C','pot':'C','sri':37,'sro':19,'srh':20,'srd':43,'srr':46,'srp':65},
+    {'id':'2043-277','name':'Owen Eastman','pos':'SF','ht':'6\'9"','wt':'225','age':'23','in_rat':'C+','out_rat':'C+','hn':'C','df':'C+','reb':'C','pot':'C','sri':23,'sro':44,'srh':28,'srd':39,'srr':31,'srp':66},
+    {'id':'2043-164','name':'Alejandro Ibarra','pos':'PF','ht':'6\'11"','wt':'240','age':'21','in_rat':'C','out_rat':'D+','hn':'D','df':'C','reb':'C+','pot':'D','sri':54,'sro':67,'srh':68,'srd':68,'srr':13,'srp':67},
+    {'id':'2043-222','name':'Jalen Mosley','pos':'SF','ht':'6\'6"','wt':'210','age':'21','in_rat':'B-','out_rat':'C+','hn':'C-','df':'B-','reb':'C','pot':'D','sri':17,'sro':41,'srh':47,'srd':25,'srr':35,'srp':68},
+    {'id':'2043-407','name':'Mateo Rojas','pos':'PG','ht':'6\'3"','wt':'190','age':'22','in_rat':'C','out_rat':'B-','hn':'C+','df':'C','reb':'D+','pot':'D','sri':66,'sro':21,'srh':14,'srd':61,'srr':71,'srp':69},
+    {'id':'2043-119','name':'Rafael Ochoa','pos':'C','ht':'7\'0"','wt':'250','age':'22','in_rat':'C','out_rat':'C','hn':'C+','df':'C+','reb':'C','pot':'D','sri':62,'sro':53,'srh':19,'srd':32,'srr':28,'srp':70},
+    {'id':'2043-121','name':'Jalil Hairston','pos':'C','ht':'7\'0"','wt':'235','age':'22','in_rat':'C+','out_rat':'C-','hn':'D','df':'C+','reb':'B-','pot':'D','sri':38,'sro':62,'srh':66,'srd':37,'srr':6,'srp':71},
 ]
 
 @app.route('/flush_salary_cache', methods=['POST'])
@@ -1072,51 +1072,62 @@ def flush_salary_cache():
 
 
 DRAFT_POOL_VERSION = ','.join(p['name'] for p in DRAFT_PLAYER_POOL)
-DRAFT_POOL_CLIENT_VERSION = 2
+DRAFT_POOL_CLIENT_VERSION = 3
+DRAFT_SCOUT_NOTES_KEY = 'draft_scout_notes_2043'
 DRAFT_STATE_REVISION = '2042-reset-notes-v1'
 DRAFT_CLOCK_VERSION = 2
 DRAFT_ADMIN_PASSWORDS = tuple(os.environ.get('DRAFT_ADMIN_PASSWORDS', 'Jordo,Hoff,Tyler').split(','))
 
 
 def get_draft_db():
-    """Apply the requested reset/import once per database, with a retained backup."""
+    """Align the bundled class and import its scouting reports once."""
     db = get_db()
-    migration_key = 'draft_migration_' + DRAFT_STATE_REVISION
     try:
-        if db.execute('SELECT value FROM settings WHERE key=?', (migration_key,)).fetchone():
-            return _align_draft_pool(db)
-        # Claim the migration inside the same transaction as the data changes.
-        # A concurrent worker waits here, then skips the already-applied import.
-        claimed = db.execute('''INSERT INTO settings (key, value) VALUES (?, ?)
-                                ON CONFLICT(key) DO NOTHING RETURNING value''',
-                             (migration_key, 'applied')).fetchone()
-        if claimed:
-            row = db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()
-            original = row[0] if row else '{}'
-            state = json.loads(original)
-            notes = state.setdefault('playerNotes', {})
-            with open(os.path.join(os.path.dirname(__file__), 'data', 'draft_scout_notes_2042.json')) as source:
+        imported = db.execute('SELECT value FROM settings WHERE key=?',
+                              (DRAFT_SCOUT_NOTES_KEY,)).fetchone()
+        row = db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()
+        if imported and row and json.loads(row[0]).get('pool_version') == DRAFT_POOL_VERSION:
+            return db
+
+        seed_notes = False
+        if not imported:
+            # Claim the import in the same transaction as the draft state update.
+            seed_notes = db.execute(
+                """INSERT INTO settings (key, value) VALUES (?, ?)
+                   ON CONFLICT(key) DO NOTHING RETURNING value""",
+                (DRAFT_SCOUT_NOTES_KEY, 'applied'),
+            ).fetchone() is not None
+
+        if db._is_pg:
+            _lock_draft(db)
+        # SQLite starts its write transaction on INSERT, including a conflicting INSERT.
+        elif imported:
+            _lock_draft(db)
+        row = db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()
+        state = json.loads(row[0]) if row else {}
+        if seed_notes:
+            with open(os.path.join(os.path.dirname(__file__), 'data', 'draft_scout_notes_2043.json')) as source:
                 reports = json.load(source)['notes_by_name']
-            players = [dict(p, id=str(i+1), out=p.get('out_rat', ''), in_rating=p.get('in_rat', ''))
-                       for i, p in enumerate(DRAFT_PLAYER_POOL)]
-            ids_by_name = {p['name']: p['id'] for p in players}
+            notes = state.setdefault('playerNotes', {})
+            ids_by_name = {p['name']: p['id'] for p in DRAFT_PLAYER_POOL}
             for name, report in reports.items():
                 player_id = ids_by_name[name]
                 existing = notes.get(player_id, '')
                 if report not in existing:
                     notes[player_id] = existing + ('\n\n' if existing else '') + report
-            state.update(pool=players, order=[], results=[], currentPick=0,
+
+        if seed_notes or state.get('pool_version') != DRAFT_POOL_VERSION:
+            state.update(pool=_draft_pool_players(state.get('results', [])),
                          pool_version=DRAFT_POOL_VERSION, pool_client_version=DRAFT_POOL_CLIENT_VERSION,
                          state_revision=DRAFT_STATE_REVISION,
                          ts=max(int(time.time() * 1000), int(state.get('ts', 0)) + 1))
-            db.execute('INSERT INTO settings (key, value) VALUES (?, ?)',
-                       ('draft_backup_' + DRAFT_STATE_REVISION, original))
-            db.execute('''INSERT INTO draft_state (id, data, updated_at)
-                          VALUES (1, ?, CURRENT_TIMESTAMP)
-                          ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at''',
-                       (json.dumps(state),))
+            db.execute(
+                """INSERT INTO draft_state (id, data, updated_at) VALUES (1, ?, CURRENT_TIMESTAMP)
+                   ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at""",
+                (json.dumps(state),),
+            )
         db.commit()
-        return _align_draft_pool(db)
+        return db
     except Exception:
         db._raw.rollback()
         db.close()
@@ -1126,24 +1137,8 @@ def get_draft_db():
 def _draft_pool_players(results=()):
     """Use the bundled class, excluding selections already made in this draft."""
     drafted = {result.get('playerName') for result in results}
-    return [dict(p, id=str(i+1), out=p.get('out_rat', ''), in_rating=p.get('in_rat', ''))
-            for i, p in enumerate(DRAFT_PLAYER_POOL) if p['name'] not in drafted]
-
-
-def _align_draft_pool(db):
-    """Restore the bundled class without resetting an in-progress draft."""
-    state = db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()
-    if state and json.loads(state[0]).get('pool_version') != DRAFT_POOL_VERSION:
-        _lock_draft(db)
-        latest = json.loads(db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()[0])
-        if latest.get('pool_version') != DRAFT_POOL_VERSION:
-            latest.update(pool=_draft_pool_players(latest.get('results', [])),
-                          pool_version=DRAFT_POOL_VERSION,
-                          ts=max(int(time.time() * 1000), int(latest.get('ts', 0)) + 1))
-            db.execute('UPDATE draft_state SET data=?, updated_at=CURRENT_TIMESTAMP WHERE id=1',
-                       (json.dumps(latest),))
-        db.commit()
-    return db
+    return [dict(p, out=p['out_rat'], in_rating=p['in_rat'])
+            for p in DRAFT_PLAYER_POOL if p['name'] not in drafted]
 
 
 @app.route('/fetch_draft_players', methods=['POST'])
