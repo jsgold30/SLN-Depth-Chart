@@ -4468,6 +4468,16 @@ function clearTradeMachine() {
   document.getElementById('tmResult').innerHTML = '';
 }
 
+// Apply the allowance once per package. Round inward to whole dollars.
+function tmSalaryWindow(outgoing) {
+  const multiplier = 1.5;
+  const allowance = 100_000;
+  return {
+    minIn: Math.max(0, Math.ceil((outgoing - allowance) / multiplier)),
+    maxIn: Math.floor(outgoing * multiplier + allowance),
+  };
+}
+
 function fmtSal(n) {
   if (!n) return '$0';
   return '$' + Math.round(n).toLocaleString();
@@ -5029,24 +5039,24 @@ function validateTradeMatch() {
     checks.push(`✓ ${tmNameB}: ${playersB.length} player${playersB.length !== 1 ? 's' : ''}${vmNote} (max 5)`);
   }
 
-  // ── Rule: 15% salary matching (always applies, blocks the trade) ─────────
+  // ── Rule: 150% + $100,000 salary matching (always applies, blocks the trade) ─────────
   const hasA = playersA.length > 0 || vetMinCntA > 0 || customCntA > 0;
   const hasB = playersB.length > 0 || vetMinCntB > 0 || customCntB > 0;
   if (hasA && hasB) {
     const minSal      = Math.min(salA, salB);
     const maxSal      = Math.max(salA, salB);
-    const maxAllowed  = Math.round(minSal * 1.15);
+    const maxAllowed  = tmSalaryWindow(minSal).maxIn;
     const lesserTeam  = salA <= salB ? tmNameA : tmNameB;
     const greaterTeam = salA <= salB ? tmNameB : tmNameA;
 
     if (maxSal <= maxAllowed) {
       checks.push(
-        `✓ Salary match OK — ${lesserTeam} sends ${fmtSal(minSal)} × 1.15 = ${fmtSal(maxAllowed)} ≥ ${greaterTeam}'s ${fmtSal(maxSal)}`
+        `✓ Salary match OK — ${lesserTeam} sends ${fmtSal(minSal)} × 150% + $100,000 = ${fmtSal(maxAllowed)} ≥ ${greaterTeam}'s ${fmtSal(maxSal)}`
       );
     } else {
-      const salaryToAdd = Math.ceil(maxSal / 1.15) - minSal;
+      const salaryToAdd = tmSalaryWindow(maxSal).minIn - minSal;
       errors.push(
-        `✗ Salary mismatch — ${lesserTeam} sends ${fmtSal(minSal)} × 1.15 = ${fmtSal(maxAllowed)}, but ${greaterTeam} sends ${fmtSal(maxSal)}. ` +
+        `✗ Salary mismatch — ${lesserTeam} sends ${fmtSal(minSal)} × 150% + $100,000 = ${fmtSal(maxAllowed)}, but ${greaterTeam} sends ${fmtSal(maxSal)}. ` +
         `${lesserTeam} needs to add at least ${fmtSal(salaryToAdd)} more in outgoing salary to make this trade work.`
       );
     }
@@ -5145,7 +5155,7 @@ function validateTradeMatch() {
   // Reminders
   html += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid #334155;font-size:0.73rem;color:#475569;line-height:1.7;">`;
   html += `<strong style="color:#64748b;">League Reminders:</strong><br>`;
-  html += `· MLE/LLE players are tradeable after Day 30<br>`;
+  html += `· MLE/LLE players can be traded immediately<br>`;
   html += `· Max 1,500 RPs/season may be included in trades<br>`;
   html += `· No draft picks more than 6 seasons in advance<br>`;
   html += `· Trade is only official after both GMs post in the Trade Thread`;
@@ -6370,7 +6380,6 @@ async function tmFlushSalaryCache() {
 
 
 // ── Trade Finder ──────────────────────────────────────────────────────────────
-const TF_SAL_TOL = 0.15;   // ±15% salary window, both modes
 
 let tfOpen = false;
 let tfMode = 'A'; // 'A' = outgoing from Team A, 'B' = incoming from Team B
@@ -6557,8 +6566,9 @@ function tfUpdateWindow() {
   wb.style.display = 'flex';
   fr.style.display = 'flex';
   document.getElementById('tfOutTotal').textContent = tfFmt(total);
-  document.getElementById('tfWindowMin').textContent = tfFmt(total / (1 + TF_SAL_TOL));
-  document.getElementById('tfWindowMax').textContent = tfFmt(total * (1 + TF_SAL_TOL));
+  const { minIn, maxIn } = tmSalaryWindow(total);
+  document.getElementById('tfWindowMin').textContent = total ? fmtSal(minIn) : '—';
+  document.getElementById('tfWindowMax').textContent = total ? fmtSal(maxIn) : '—';
   tfRun();
 }
 
@@ -6617,14 +6627,13 @@ async function tfRun() {
     } catch(e) {}
   }
   const outTotal = tfSelected.reduce((s, p) => s + p.salary, 0);
-  const minIn = outTotal / (1 + TF_SAL_TOL);
-  const maxIn = outTotal * (1 + TF_SAL_TOL);
+  const { minIn, maxIn } = tmSalaryWindow(outTotal);
   const outAbbr = tmGetSideAbbr('A');
   const inAbbrB = tmGetSideAbbr('B');
 
   // Update window display
-  document.getElementById('tfWindowMin').textContent = tfFmt(minIn);
-  document.getElementById('tfWindowMax').textContent = tfFmt(maxIn);
+  document.getElementById('tfWindowMin').textContent = fmtSal(minIn);
+  document.getElementById('tfWindowMax').textContent = fmtSal(maxIn);
 
   const resultsEl = document.getElementById('tfResults');
 
@@ -6885,12 +6894,11 @@ function tfSelectFromB(player, rowEl) {
   const rowCb = rowEl.querySelector('input[type="checkbox"]');
   if (rowCb) rowCb.checked = true;
   // Update window bar in B panel
-  const minIn = player.salary / (1 + TF_SAL_TOL);
-  const maxIn = player.salary * (1 + TF_SAL_TOL);
+  const { minIn, maxIn } = tmSalaryWindow(player.salary);
   document.getElementById('tfWindowBarB').style.display = '';
   document.getElementById('tfOutTotalB').textContent = tfFmt(player.salary);
-  document.getElementById('tfWindowMinB').textContent = tfFmt(minIn);
-  document.getElementById('tfWindowMaxB').textContent = tfFmt(maxIn);
+  document.getElementById('tfWindowMinB').textContent = fmtSal(minIn);
+  document.getElementById('tfWindowMaxB').textContent = fmtSal(maxIn);
   // Find combos from Team A
   const aRoster = (tmRosterA || []).map(p => ({name: p.name, pos: '', salary: p.salary || 0})).filter(p => p.salary > 0);
   const combos = tfFindCombos(aRoster, minIn, maxIn);
@@ -7469,12 +7477,12 @@ const FAQ_DATA = [
   {
     keywords: ['mle', 'mid level exception', 'mid-level', '4.5 million', 'exception'],
     question: 'What is the Mid-Level Exception (MLE)?',
-    answer: 'The MLE is a 1-year / $4.5M contract for teams over the soft cap.\n• MLE players cannot be traded until Day 30\n• Can be extended up to 3 years before Day 60 (costs 1,000 RPs — 1 extension per season)\n• Any team that acquires an MLE player via trade (between Day 30-60) may also use this extension\n• Maximum 10 total MLE + LLE offers per year'
+    answer: 'The MLE is a 1-year / $4.5M contract for teams over the soft cap.\n• MLE players can be traded immediately\n• Can be extended up to 3 years before Day 60 (costs 1,000 RPs — 1 extension per season)\n• Any team that acquires an MLE player via trade (between Day 30-60) may also use this extension\n• Maximum 10 total MLE + LLE offers per year'
   },
   {
     keywords: ['lle', 'low level exception', 'low-level', '1.2 million'],
     question: 'What is the Low-Level Exception (LLE)?',
-    answer: 'The LLE is a 1-year / $1.2M contract for teams over the soft cap. Minimum salary bids (which are similar) cannot exceed 2 years in length. You are limited to a maximum of 10 total MLE and LLE offers combined per year.'
+    answer: 'The LLE is a 1-year / $1.2M contract for teams over the soft cap. LLE players can be traded immediately. Minimum salary bids (which are similar) cannot exceed 2 years in length. You are limited to a maximum of 10 total MLE and LLE offers combined per year.'
   },
   {
     keywords: ['bird rights', 'bird years', 'three seasons', 'consecutive', 'incumbent team resign'],
@@ -7489,7 +7497,7 @@ const FAQ_DATA = [
   {
     keywords: ['free agency', 'free agent', 'when does fa start', 'fa process', 'fa rules', 'no bids', 'fa begin'],
     question: 'How does free agency work?',
-    answer: 'FA can begin 24 hours after the draft ends, but won\'t start until all 29 GMs submit bids. Send bids to Ashes AND post in the FA thread. If you have no bids, post "no bids" and PM Ashes.\n\nFA Rules:\n• Under the soft cap: may sign non-Bird players for up to your available cap space, max 6 years. Cannot offer MLE or LLE until over the soft cap (or within $4.5M/$1.2M of it).\n• Over the $50M soft cap: may use the MLE (1 year / $4.5M) and LLE (1 year / $1.2M), plus unlimited minimum exceptions.\n• Coring rule: teams can re-sign their own players without Bird Rights for up to 120% of prior salary, max 6 years. Used mostly for MLE/LLE re-signings.\n• Bird Rights: 3+ consecutive seasons with the same team. Can be re-signed regardless of cap space, up to 7 years / 12.5% raises.\n• Non-Bird contracts: max 6 years / 10% raises.\n• Max salary per year is based on the player\'s experience level.\n• Minimum salary bids cannot exceed 2 years in length.\n\nMLE details:\n• MLE players cannot be traded until Day 30.\n• Can be extended up to 3 years before Day 60 — costs 1,000 RPs, max 1 extension per season.\n• Any team that trades for an MLE player between Day 30-60 may also use this extension.'
+    answer: 'FA can begin 24 hours after the draft ends, but won\'t start until all 29 GMs submit bids. Send bids to Ashes AND post in the FA thread. If you have no bids, post "no bids" and PM Ashes.\n\nFA Rules:\n• Under the soft cap: may sign non-Bird players for up to your available cap space, max 6 years. Cannot offer MLE or LLE until over the soft cap (or within $4.5M/$1.2M of it).\n• Over the $50M soft cap: may use the MLE (1 year / $4.5M) and LLE (1 year / $1.2M), plus unlimited minimum exceptions.\n• Coring rule: teams can re-sign their own players without Bird Rights for up to 120% of prior salary, max 6 years. Used mostly for MLE/LLE re-signings.\n• Bird Rights: 3+ consecutive seasons with the same team. Can be re-signed regardless of cap space, up to 7 years / 12.5% raises.\n• Non-Bird contracts: max 6 years / 10% raises.\n• Max salary per year is based on the player\'s experience level.\n• Minimum salary bids cannot exceed 2 years in length.\n\nMLE details:\n• MLE players can be traded immediately.\n• Can be extended up to 3 years before Day 60 — costs 1,000 RPs, max 1 extension per season.\n• Any team that trades for an MLE player between Day 30-60 may also use this extension.'
   },
   {
     keywords: ['max bid', 'maximum salary', 'max contract', 'how much can i offer', 'starting salary', 'experience salary'],
@@ -7499,7 +7507,7 @@ const FAQ_DATA = [
   {
     keywords: ['contract rules', 'signing rules', 'new team signing', 'resign rules', 'bird resign', '120 percent', 'percent increase contract', 'coring resign'],
     question: 'What are the full contract signing rules?',
-    answer: 'Under the soft cap (signing non-Bird players):\n• Up to 6 seasons, max 10% annual raise\n• Y1 max = your available cap space (up to experience max)\n• Cannot use MLE or LLE unless over soft cap (or within $4.5M/$1.2M of it)\n\nRe-signing WITH Bird Rights (3+ consecutive seasons):\n• Up to 7 seasons, max 12.5% annual raise\n• Can re-sign regardless of cap space\n• Y1 = larger of experience max OR 120% of prior salary\n\nRe-signing WITHOUT Bird Rights (Coring Rule):\n• Up to 6 seasons, max 10% annual raise\n• Y1 = larger of cap room (up to experience max) OR 120% of prior salary\n• If prior salary is at/above the experience max → Y1 capped at 105% of prior salary\n\nOver-cap exceptions:\n• MLE: 1-year / $4,500,000\n• LLE: 1-year / $1,200,000\n• Max 1 of each per season; MLE cannot be traded until Day 30\n• MLE can be extended up to 3 years before Day 60 — costs 1,000 RPs, max 1 extension per season\n• Any team that trades for an MLE player (Day 30-60) may also use this extension\n\nMinimum salary bids: max 2 years in length'
+    answer: 'Under the soft cap (signing non-Bird players):\n• Up to 6 seasons, max 10% annual raise\n• Y1 max = your available cap space (up to experience max)\n• Cannot use MLE or LLE unless over soft cap (or within $4.5M/$1.2M of it)\n\nRe-signing WITH Bird Rights (3+ consecutive seasons):\n• Up to 7 seasons, max 12.5% annual raise\n• Can re-sign regardless of cap space\n• Y1 = larger of experience max OR 120% of prior salary\n\nRe-signing WITHOUT Bird Rights (Coring Rule):\n• Up to 6 seasons, max 10% annual raise\n• Y1 = larger of cap room (up to experience max) OR 120% of prior salary\n• If prior salary is at/above the experience max → Y1 capped at 105% of prior salary\n\nOver-cap exceptions:\n• MLE: 1-year / $4,500,000\n• LLE: 1-year / $1,200,000\n• Max 1 of each per season; MLE and LLE players can be traded immediately\n• MLE can be extended up to 3 years before Day 60 — costs 1,000 RPs, max 1 extension per season\n• Any team that trades for an MLE player (Day 30-60) may also use this extension\n\nMinimum salary bids: max 2 years in length'
   },
   {
     keywords: ['minimum salary', 'vet min', 'minimum contract', 'minimum scale', 'scale'],
@@ -7543,9 +7551,9 @@ const FAQ_DATA = [
 
   // ── Trades ─────────────────────────────────────────────────────────────
   {
-    keywords: ['trade rules', 'how to trade', 'salary matching', '15 percent', 'trade matching', 'what makes a trade work'],
+    keywords: ['trade rules', 'how to trade', 'salary matching', '150 percent', 'trade matching', 'what makes a trade work'],
     question: 'What are the trade rules?',
-    answer: 'Key trade rules:\n• Over soft cap: incoming salary must be within 15% of outgoing salary (multiply the smaller side by 1.15)\n• Max 5 players OR picks from each side per transaction (split into 2 trades if needed)\n• MLE/LLE players cannot be traded until Day 30\n• Picks: current season plus the next 5 seasons (6 years total)\n• RPs can be included: max 1,500 RPs per season via trade\n• Both parties must accept in the Trade Thread — not official until then\n• Commish can veto trades that hurt league integrity\n• Repeatedly posting illegal trades = RP penalty'
+    answer: 'Key trade rules:\n• The larger salary total cannot exceed 150% of the smaller total plus $100,000\n• Max 5 players OR picks from each side per transaction (split into 2 trades if needed)\n• MLE/LLE players can be traded immediately\n• Picks: current season plus the next 5 seasons (6 years total)\n• RPs can be included: max 1,500 RPs per season via trade\n• Both parties must accept in the Trade Thread — not official until then\n• Commish can veto trades that hurt league integrity\n• Repeatedly posting illegal trades = RP penalty'
   },
   {
     keywords: ['rp in trade', 'trade reward points', 'buy player with rp', 'trade rps'],
