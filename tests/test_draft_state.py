@@ -18,8 +18,6 @@ class DraftStateTests(unittest.TestCase):
         self.config.start()
         self.addCleanup(self.config.stop)
         self.client = app.app.test_client()
-        path = Path(app.__file__).parent / 'data' / 'draft_scout_notes_2043.json'
-        self.reports = json.loads(path.read_text())['notes_by_name']
 
     def store(self, state):
         db = app.get_db()
@@ -34,39 +32,30 @@ class DraftStateTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()
 
-    def test_import_matches_every_supplied_report_and_restores_full_pool(self):
+    def test_new_class_has_complete_ranks_and_no_old_reports(self):
         state = self.load()
-        self.assertEqual(len(state['pool']), 71)
-        self.assertEqual(len(self.reports), 46)
-        self.assertEqual(len(state['playerNotes']), 46)
-        for player in state['pool']:
-            if player['name'] in self.reports:
-                self.assertEqual(state['playerNotes'][player['id']], self.reports[player['name']])
-        self.assertEqual(state['pool_version'], app.DRAFT_POOL_VERSION)
-        self.assertEqual(state['state_revision'], app.DRAFT_STATE_REVISION)
+        self.assertEqual(len(state['pool']), 75)
+        self.assertEqual(state['pool'][0]['name'], 'Lorenzo Isom')
+        self.assertEqual(state['playerNotes'], {})
+        for rank in ('sri', 'sro', 'srh', 'srd', 'srr', 'srp'):
+            self.assertEqual(sorted(p[rank] for p in state['pool']), list(range(1, 76)))
 
-    def test_class_change_preserves_active_draft_and_merges_notes_by_player_id(self):
-        selected = next(p for p in app.DRAFT_PLAYER_POOL if p['name'] == 'Cornelius Odom')
-        player_id = selected['id']
-        original = {
-            'pool': [{'id': '1', 'name': 'Previous class player'}],
-            'order': [{'name': 'Team A', 'draftedPlayer': selected['name']}],
-            'results': [{'pick': 1, 'playerName': selected['name']}],
-            'currentPick': 1,
-            'playerNotes': {'1': 'Previous class note', player_id: 'Existing note'},
-            'custom': {'keep': True},
-            'ts': 9999999999999,
-        }
+    def test_reset_backs_up_results_and_preserves_order_and_notes(self):
+        original = {'order': [{'name': 'A', 'draftedPlayer': 'Old', 'draftedPos': 'SF'}],
+                    'results': [{'playerName': 'Old'}], 'currentPick': 1, 'skippedPick': 0,
+                    'playerNotes': {'2043-355': 'Previous note'}}
         self.store(original)
         state = self.load()
-        for field in ('order', 'results', 'currentPick', 'custom'):
-            self.assertEqual(state[field], original[field])
-        self.assertNotIn(selected['name'], {p['name'] for p in state['pool']})
-        self.assertGreater(state['ts'], original['ts'])
-        self.assertEqual(state['playerNotes']['1'], 'Previous class note')
-        self.assertEqual(state['playerNotes'][player_id],
-                         'Existing note\n\n' + self.reports[selected['name']])
+        self.assertEqual(state['order'], [{'name': 'A', 'draftedPlayer': None, 'draftedPos': None}])
+        self.assertEqual(state['results'], [])
+        self.assertEqual(state['currentPick'], 0)
+        self.assertIsNone(state['skippedPick'])
+        self.assertEqual(state['playerNotes'], original['playerNotes'])
         self.assertEqual(self.load(), state)
+        db = app.get_db()
+        self.addCleanup(db.close)
+        backup = db.execute('SELECT value FROM settings WHERE key=?', (app.DRAFT_RESET_KEY,)).fetchone()
+        self.assertEqual(json.loads(backup[0]), original)
 
     def test_later_picks_and_edited_notes_survive_reload(self):
         state = self.load()
@@ -93,15 +82,15 @@ class DraftStateTests(unittest.TestCase):
         self.assertEqual(self.load()['playerNotes'], {})
         self.assertEqual(self.load()['playerNotes'], {})
 
-    def test_failed_import_rolls_back_marker_and_retains_original(self):
-        original = {'playerNotes': [], 'order': [{'name': 'Keep until import succeeds'}]}
+    def test_failed_reset_rolls_back_marker_and_retains_original(self):
+        original = {'playerNotes': [], 'order': [None]}
         self.store(original)
         with self.assertRaises(AttributeError):
             app.get_draft_db()
         db = app.get_db()
         try:
             self.assertIsNone(db.execute('SELECT value FROM settings WHERE key=?',
-                                        (app.DRAFT_SCOUT_NOTES_KEY,)).fetchone())
+                                        (app.DRAFT_RESET_KEY,)).fetchone())
             state = db.execute('SELECT data FROM draft_state WHERE id=1').fetchone()
             self.assertEqual(json.loads(state[0]), original)
         finally:

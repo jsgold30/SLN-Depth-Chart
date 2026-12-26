@@ -58,14 +58,14 @@ class BundledDraftPoolTests(unittest.TestCase):
                      results=[{'pick': 1, 'playerName': first['name']}, {'pick': 2, 'playerName': second['name']}])
         self.assertEqual(self.client.post('/save_draft', json=state).status_code, 200)
         saved = self.client.get('/load_draft').get_json()
-        self.assertEqual(len(saved['pool']), 69)
+        self.assertEqual(len(saved['pool']), 73)
         self.assertFalse({first['name'], second['name']} & {p['name'] for p in saved['pool']})
         saved['results'].pop()
         saved['order'][1].pop('draftedPlayer')
         saved['currentPick'] = 1
         self.assertEqual(self.client.post('/save_draft', json=saved).status_code, 200)
         undone = self.client.get('/load_draft').get_json()
-        self.assertEqual(len(undone['pool']), 70)
+        self.assertEqual(len(undone['pool']), 74)
         self.assertIn(second, undone['pool'])
         self.assertNotIn(first, undone['pool'])
 
