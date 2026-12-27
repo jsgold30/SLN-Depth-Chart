@@ -72,3 +72,56 @@ test('another user drafting a player removes them from the pool and local queue'
   assert.deepEqual(Array.from(c.dcQueue), ['2']);
   assert.equal(c.dcPlayerNotes['1'], 'Keep note');
 });
+
+test('draft results open read-only scouting notes on click only for players with notes', () => {
+  const elements = {};
+  function element(tag) {
+    return {
+      tag, children: [], events: {},
+      addEventListener(type, fn) { this.events[type] = fn; },
+      setAttribute(key, value) { this[key] = value; },
+      querySelector() { return this.cell ||= element('td'); },
+      appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
+      replaceChildren() { this.children = []; },
+      showModal() { this.open = true; },
+    };
+  }
+  const c = vm.createContext({
+    document: {
+      getElementById(id) { return elements[id] ||= element('div'); },
+      createElement: element,
+    },
+    dcResults: [
+      { pick: 1, playerName: 'First Player' }, { pick: 2, playerName: 'Second Player' },
+      { pick: 3, playerName: 'No Notes' }, { pick: 4, rescinded: true, playerName: 'First Player' },
+    ],
+    dcAllPlayers: [{ id: 'a', name: 'First Player' }, { id: 'b', name: 'Second Player' }, { id: 'c', name: 'No Notes' }],
+    dcPlayerNotes: { a: 'Draft Profile: First Player\n\nStrengths: Passing\n\n2044 Draft Combine\nGame log', b: '<b>Second note</b>' },
+  });
+  const before = JSON.stringify([c.dcResults, c.dcPlayerNotes]);
+  for (const name of ['dcShowScoutingNotes', 'dcRenderLog']) {
+    vm.runInContext(html.match(new RegExp(`function ${name}\\([^]*?^\\}`, 'm'))[0], c);
+  }
+  c.dcRenderLog();
+  const [first, second, plain, rescinded] = elements.dcLogBody.children;
+  assert.equal(plain.cell.textContent, 'No Notes');
+  assert.equal(plain.cell.children.length, 0);
+  assert.equal(rescinded.cell, undefined);
+  const trigger = first.cell.children[0];
+  assert.equal(trigger.tag, 'button');
+  assert.equal(trigger['aria-haspopup'], 'dialog');
+  assert.deepEqual(Object.keys(trigger.events), ['click']);
+  trigger.events.click();
+  assert.equal(elements.dcNoteDialog.open, true);
+  assert.equal(elements.dcNoteTitle.textContent, 'First Player');
+  const body = elements.dcNoteContent;
+  assert.equal(body.children.length, 2);
+  assert.equal(body.children[1].children[0].textContent, '2044 Draft Combine');
+  body.scrollTop = 300;
+  second.cell.children[0].events.click();
+  assert.equal(body.scrollTop, 0);
+  assert.equal(body.children.length, 1);
+  assert.equal(body.children[0].textContent, '<b>Second note</b>');
+  assert.equal(JSON.stringify([c.dcResults, c.dcPlayerNotes]), before);
+});

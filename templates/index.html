@@ -1263,11 +1263,53 @@
     .dc-log-table td { padding: 6px 8px; border-bottom: 1px solid #1a2535; color: #e2e8f0; }
     .dc-log-table tr:last-child td { border-bottom: none; }
     .dc-log-empty { color: #64748b; font-size: 0.82rem; padding: 16px 0; text-align: center; }
-    .dc-note-tooltip {
-      position: fixed; z-index: 9999; pointer-events: none; display: none;
-      background: #1e293b; border: 1px solid #334155; border-radius: 8px;
-      padding: 10px 13px; color: #e2e8f0; font-size: 0.74rem; line-height: 1.55;
-      max-width: 300px; white-space: pre-wrap; box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    .dc-note-trigger {
+      border: 0; background: none; color: inherit; font: inherit; text-align: left;
+      cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px;
+      min-height: 32px; width: 100%;
+    }
+    .dc-note-trigger:hover { text-decoration-style: solid; }
+    html:has(.dc-note-dialog[open]) { overflow: hidden; }
+    .dc-note-dialog {
+      --note-rule: #334155; --note-accent: #7dd3fc; --note-header: #1e293b;
+      background: #0f172a; color: #e2e8f0; border: 1px solid var(--note-rule);
+      border-radius: 16px; margin: auto; padding: 0; overflow: hidden;
+      width: min(600px, 92vw); max-height: 82vh; max-height: 82dvh;
+      box-shadow: 0 20px 64px rgb(0 0 0 / 30%);
+    }
+    .dc-note-dialog[open] { display: flex; flex-direction: column; }
+    .dc-note-dialog::backdrop { background: rgb(10 15 25 / 58%); }
+    .dc-note-heading {
+      flex: none; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 20px 16px 24px; background: var(--note-header);
+      border-bottom: 1px solid var(--note-rule);
+    }
+    .dc-note-heading small {
+      color: var(--note-accent); font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .dc-note-heading h2 { font-size: 1.25rem; margin-top: 3px; overflow-wrap: anywhere; }
+    .dc-note-close {
+      flex: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+      color: inherit; background: transparent; border: 1px solid var(--note-rule);
+      font-size: 1.65rem; line-height: 1;
+    }
+    .dc-note-close:hover { background: var(--note-rule); }
+    .dc-note-content {
+      overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px;
+      font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .dc-note-content p + p { margin-top: 1em; }
+    .dc-note-content strong { color: var(--note-accent); }
+    @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+      .dc-note-trigger { min-height: 44px; }
+      .dc-note-dialog {
+        width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+        border: 0; border-radius: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      .dc-note-heading { padding: 12px 16px 12px 20px; }
+      .dc-note-content { padding: 18px 20px 24px; }
     }
     /* Add Pick modal */
     .dc-add-pick-overlay {
@@ -1468,7 +1510,10 @@
     /* Draft results log table */
     .dc-log-table th { background: #f5e8c8 !important; color: #7c5a1a !important; border-color: #e2cc90 !important; }
     .dc-log-table td { color: #3a2e1a !important; border-color: #e8d9b0 !important; }
-    .dc-note-tooltip { background: #3a2e1a !important; border-color: #c4a05a !important; color: #f5e8c8 !important; }
+    .dc-note-dialog {
+      --note-rule: #e2cc90; --note-accent: #85430d; --note-header: #f5e8c8;
+      background: #fff8e8; color: #3a2e1a;
+    }
     .dc-log-empty { color: #a07840 !important; }
     /* Player pool table */
     .dc-pool-table th { background: #f5e8c8 !important; color: #7c5a1a !important; border-color: #e2cc90 !important; }
@@ -2477,8 +2522,19 @@
 
 </div><!-- /container -->
 
+<dialog id="dcNoteDialog" class="dc-note-dialog" aria-labelledby="dcNoteTitle" closedby="any">
+  <div class="dc-note-heading">
+    <div>
+      <small>Scouting notes</small>
+      <h2 id="dcNoteTitle"></h2>
+    </div>
+    <button type="button" class="dc-note-close" aria-label="Close scouting notes"
+      onclick="this.closest('dialog').close()" autofocus>×</button>
+  </div>
+  <div class="dc-note-content" id="dcNoteContent" tabindex="0"></div>
+</dialog>
+
 <!-- Clear All Confirmation Modal -->
-<div id="dcNoteTooltip" class="dc-note-tooltip"></div>
 <div class="dc-add-pick-overlay" id="dcClearAllOverlay" onclick="if(event.target===this)document.getElementById('dcClearAllOverlay').style.display='none'">
   <div class="dc-add-pick-modal" style="max-width:340px;text-align:center;">
     <button onclick="document.getElementById('dcClearAllOverlay').style.display='none'" style="position:absolute;top:10px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;line-height:1;">✕</button>
@@ -7285,6 +7341,30 @@ function dcConfirmAddPick() {
   dcRenderOrder();
 }
 
+function dcShowScoutingNotes(name, note) {
+  const dialog = document.getElementById('dcNoteDialog');
+  const content = document.getElementById('dcNoteContent');
+  document.getElementById('dcNoteTitle').textContent = name;
+  content.replaceChildren();
+  // Keep freeform notes as text, emphasizing labels in imported reports and game logs.
+  const blocks = note.trim().split(/(?:\r?\n){2,}/);
+  if (blocks.length > 1 && blocks[0] === 'Draft Profile: ' + name) blocks.shift();
+  for (const block of blocks) {
+    const p = document.createElement('p');
+    const label = block.match(/^(?:Strengths:|Weaknesses:|Scout's Take:|Ratings:|Stipulations:|\d{4} Draft Combine|Game \d+ · [^\n]+)/);
+    if (label) {
+      const strong = document.createElement('strong');
+      strong.textContent = label[0];
+      p.append(strong, block.slice(label[0].length));
+    } else {
+      p.textContent = block;
+    }
+    content.appendChild(p);
+  }
+  dialog.showModal();
+  content.scrollTop = 0;
+}
+
 // ── Render draft log ──────────────────────────────────────────────────────
 function dcRenderLog() {
   const tbody = document.getElementById('dcLogBody');
@@ -7297,19 +7377,6 @@ function dcRenderLog() {
 
   // Show in ascending pick-number order
   const sortedResults = [...dcResults].sort((a, b) => a.pick - b.pick);
-  const tip = document.getElementById('dcNoteTooltip');
-  const showTip = (e, text) => {
-    tip.textContent = text;
-    tip.style.display = 'block';
-    tip.style.left = (e.clientX + 14) + 'px';
-    tip.style.top  = Math.min(e.clientY - 8, window.innerHeight - tip.offsetHeight - 12) + 'px';
-  };
-  const moveTip = e => {
-    tip.style.left = (e.clientX + 14) + 'px';
-    tip.style.top  = Math.min(e.clientY - 8, window.innerHeight - tip.offsetHeight - 12) + 'px';
-  };
-  const hideTip = () => { tip.style.display = 'none'; };
-
   sortedResults.forEach(r => {
     const tr = document.createElement('tr');
     const tradeTd = r.trade
@@ -7322,22 +7389,25 @@ function dcRenderLog() {
       <td style="color:#64748b;">${r.pick}</td>
       <td>${r.teamName}</td>
       ${tradeTd}
-      <td class="dc-log-player-cell" style="font-weight:600;">${r.rescinded ? '<span style="color:#ef4444;font-style:italic;">(Rescinded)</span>' : (r.playerName || '<span style="color:#334155;">—</span>')}</td>
+      <td class="dc-log-player-cell" style="font-weight:600;">${r.rescinded ? '<span style="color:#ef4444;font-style:italic;">(Rescinded)</span>' : ''}</td>
       ${posTd}
       ${r.rescinded ? `<td><button onclick="dcUndoRescindByIdx(${r.pick - 1})" style="background:#1d4ed8;border:1px solid #3b82f6;color:#fff;font-weight:700;border-radius:4px;padding:1px 7px;font-size:0.7rem;cursor:pointer;">⎌ Undo</button></td>` : '<td></td>'}
     `;
-    // Attach scout-note tooltip (hover on desktop, tap-to-expand on mobile)
-    if (!r.rescinded && r.playerName) {
+    if (!r.rescinded) {
+      const playerTd = tr.querySelector('.dc-log-player-cell');
       const player = dcAllPlayers.find(p => p.name === r.playerName);
-      const note = player ? dcPlayerNotes[player.id] : null;
-      if (note) {
-        const playerTd = tr.querySelector('.dc-log-player-cell');
-        playerTd.style.cursor = 'pointer';
-        playerTd.style.textDecoration = 'underline dotted';
-        // Hover tooltip (desktop)
-        playerTd.addEventListener('mouseenter', e => showTip(e, note));
-        playerTd.addEventListener('mousemove', moveTip);
-        playerTd.addEventListener('mouseleave', hideTip);
+      const note = player && dcPlayerNotes[player.id];
+      if (note?.trim()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dc-note-trigger';
+        button.textContent = player.name;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-label', player.name + ' scouting notes');
+        button.addEventListener('click', () => dcShowScoutingNotes(player.name, note));
+        playerTd.appendChild(button);
+      } else {
+        playerTd.textContent = r.playerName || '—';
       }
     }
     tbody.appendChild(tr);
